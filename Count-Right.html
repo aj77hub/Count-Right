@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turkish Number Game</title>
+  <style>
+    :root {
+      --bg-color: #dbe9f4;
+      --word-color: #001f4d;
+      --word-bg: #a3c6e4;
+      --choice-bg: #e6f0fa;
+      --choice-border: #2f4f9d;
+      --choice-hover: #b3d1f0;
+    }
+
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      overflow: hidden;
+      background: var(--bg-color);
+    }
+    #game {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+    .word {
+      position: absolute;
+      font-size: 24px;
+      font-weight: bold;
+      color: var(--word-color);
+      background-color: var(--word-bg);
+      padding: 5px 10px;
+      border-radius: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    #choices {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      background: #b3cce6;
+      padding: 10px;
+    }
+    .choice-column {
+      display: flex;
+      flex-direction: column;
+      margin: 0 5px;
+    }
+    .choice {
+      background: var(--choice-bg);
+      margin: 2px;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      border: 2px solid var(--choice-border);
+      font-weight: bold;
+      text-align: center;
+    }
+    .choice:hover {
+      background: var(--choice-hover);
+    }
+    #settingsBtn, #pauseBtn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      margin-left: 10px;
+      padding: 5px 10px;
+      background: #2f4f9d;
+      color: white;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+
+    }
+    #pauseBtn {
+      right: 90px;
+    }
+    #settingsMenu {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 20px;
+      border: 2px solid #333;
+      border-radius: 10px;
+      display: none;
+      z-index: 1000;
+    }
+    #scoreDisplay {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(255, 255, 255, 0.8);
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+    #gameOverModal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      border: 2px solid #333;
+      display: none;
+      z-index: 2000;
+    }
+    #startBtn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 20px 40px;
+      font-size: 24px;
+      background: #2f4f9d;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      z-index: 3000;
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div id="scoreDisplay">Correct: 0 | Incorrect: 0</div>
+    <button id="pauseBtn">Pause</button>
+    <button id="settingsBtn">Settings</button>
+    <div id="settingsMenu">
+      <label>Game Mode:
+        <select id="gameMode">
+          <option value="end">Stop on Mistake</option>
+          <option value="infinite" selected>Infinite</option>
+        </select>
+      </label><br>
+      <label>Difficulty:
+        <select id="difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label><br>
+      <label>Music Volume: <input type="range" id="musicVolume" min="0" max="1" step="0.1"></label><br>
+      <label>Drop Speed: <input type="number" id="dropSpeed" value="0.5" min="0.1" step="0.1"></label><br>
+      <label>Background Color: <input type="color" id="bgColorPicker"></label><br>
+      <label>Word Color: <input type="color" id="wordColorPicker"></label><br>
+      <label>Word Background: <input type="color" id="wordBgPicker"></label><br>
+      <label>Choice Background: <input type="color" id="choiceBgPicker"></label><br>
+      <button id="toggleMusic">Toggle Music</button>
+    </div>
+    <div id="choices"></div>
+    <div id="gameOverModal">
+      <h2>Game Over</h2>
+      <p id="finalScore"></p>
+      <button onclick="location.reload()">Restart</button>
+    </div>
+    <button id="startBtn">Start</button>
+  </div>
+
+  <audio id="bgMusic" loop>
+    <source src="https://cdn.pixabay.com/audio/2023/10/25/audio_feb64bfb2f.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="buzzSound">
+    <source src="https://cdn.pixabay.com/audio/2021/09/02/audio_d6fa4181d3.mp3" type="audio/mpeg">
+  </audio>
+
+
+    <script>
+  const startBtn = document.getElementById("startBtn");
+  const pauseBtn = document.getElementById("pauseBtn");
+  const settingsBtn = document.getElementById("settingsBtn");
+  const settingsMenu = document.getElementById("settingsMenu");
+  const game = document.getElementById("game");
+  const choices = document.getElementById("choices");
+  const scoreDisplay = document.getElementById("scoreDisplay");
+  const gameOverModal = document.getElementById("gameOverModal");
+  const finalScore = document.getElementById("finalScore");
+  const bgMusic = document.getElementById("bgMusic");
+  const buzzSound = document.getElementById("buzzSound");
+
+  const dropSpeedInput = document.getElementById("dropSpeed");
+  const wordColorPicker = document.getElementById("wordColorPicker");
+  const wordBgPicker = document.getElementById("wordBgPicker");
+  const choiceBgPicker = document.getElementById("choiceBgPicker");
+  const bgColorPicker = document.getElementById("bgColorPicker");
+  const musicVolume = document.getElementById("musicVolume");
+
+  const turkishNumbers = [
+    "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on",
+    "on bir", "on iki", "on üç", "on dört", "on beş", "on altı", "on yedi", "on sekiz", "on dokuz", "yirmi",
+    "yirmi bir", "yirmi iki", "yirmi üç", "yirmi dört", "yirmi beş", "yirmi altı", "yirmi yedi", "yirmi sekiz", "yirmi dokuz", "otuz",
+    "otuz bir", "otuz iki", "otuz üç", "otuz dört", "otuz beş", "otuz altı", "otuz yedi", "otuz sekiz", "otuz dokuz", "kırk",
+    "kırk bir", "kırk iki", "kırk üç", "kırk dört", "kırk beş", "kırk altı", "kırk yedi", "kırk sekiz", "kırk dokuz", "elli",
+    "elli bir", "elli iki", "elli üç", "elli dört", "elli beş", "elli altı", "elli yedi", "elli sekiz", "elli dokuz", "altmış",
+    "altmış bir", "altmış iki", "altmış üç", "altmış dört", "altmış beş", "altmış altı", "altmış yedi", "altmış sekiz", "altmış dokuz", "yetmiş",
+    "yetmiş bir", "yetmiş iki", "yetmiş üç", "yetmiş dört", "yetmiş beş", "yetmiş altı", "yetmiş yedi", "yetmiş sekiz", "yetmiş dokuz", "seksen",
+    "seksen bir", "seksen iki", "seksen üç", "seksen dört", "seksen beş", "seksen altı", "seksen yedi", "seksen sekiz", "seksen dokuz", "doksan",
+    "doksan bir", "doksan iki", "doksan üç", "doksan dört", "doksan beş", "doksan altı", "doksan yedi", "doksan sekiz", "doksan dokuz", "yüz"
+  ];
+
+  let currentWordIndex = 0;
+  let fallingWord = null;
+  let interval = null;
+  let paused = false;
+  let correct = 0;
+  let incorrect = 0;
+  let gameMode = "infinite";
+
+  function spawnChoices() {
+    choices.innerHTML = "";
+    const columns = [[], [], [], [], [], [], [], [], [], []];
+
+    for (let i = 1; i <= 100; i++) {
+      const colIndex = Math.floor((i - 1) / 10);
+      columns[colIndex].push(i);
+    }
+
+    columns.forEach(col => {
+      const column = document.createElement("div");
+      column.classList.add("choice-column");
+      col.forEach(num => {
+        const btn = document.createElement("div");
+        btn.classList.add("choice");
+        btn.innerText = num;
+        btn.onclick = () => checkAnswer(num);
+        column.appendChild(btn);
+      });
+      choices.appendChild(column);
+    });
+  }
+
+  function startGame() {
+    gameMode = document.getElementById("gameMode").value;
+    currentWordIndex = Math.floor(Math.random() * turkishNumbers.length);
+    correct = 0;
+    incorrect = 0;
+    updateScore();
+    startBtn.style.display = "none";
+    spawnChoices();
+    dropNextWord();
+    bgMusic.play();
+  }
+
+  function dropNextWord() {
+    if (fallingWord) fallingWord.remove();
+    fallingWord = document.createElement("div");
+    fallingWord.classList.add("word");
+    fallingWord.innerText = turkishNumbers[currentWordIndex];
+    game.appendChild(fallingWord);
+
+    let top = 0;
+    let dropSpeed = parseFloat(dropSpeedInput.value);
+
+    interval = setInterval(() => {
+      if (paused) return;
+      top += dropSpeed;
+      fallingWord.style.top = top + "px";
+
+      if (top > window.innerHeight - 100) {
+        clearInterval(interval);
+        if (gameMode === "end") {
+          endGame();
+        } else {
+          incorrect++;
+          updateScore();
+          currentWordIndex = Math.floor(Math.random() * turkishNumbers.length);
+          dropNextWord();
+        }
+      }
+    }, 16);
+  }
+
+  function checkAnswer(num) {
+    const correctNum = currentWordIndex + 1;
+    if (num === correctNum) {
+      correct++;
+      updateScore();
+      clearInterval(interval);
+      fallingWord.remove();
+      currentWordIndex = Math.floor(Math.random() * turkishNumbers.length);
+      dropNextWord();
+    } else {
+      incorrect++;
+      updateScore();
+      buzzSound.play();
+      fallingWord.style.backgroundColor = "red";
+      setTimeout(() => {
+        fallingWord.style.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--word-bg');
+      }, 1000);
+    }
+  }
+
+  function updateScore() {
+    scoreDisplay.innerText = `Correct: ${correct} | Incorrect: ${incorrect}`;
+  }
+
+  function endGame() {
+    clearInterval(interval);
+    gameOverModal.style.display = "block";
+    finalScore.innerText = `Correct: ${correct} | Incorrect: ${incorrect}`;
+  }
+
+  // Pause / Settings Toggle
+  settingsBtn.onclick = () => {
+    settingsVisible = !settingsVisible;
+    settingsMenu.style.display = settingsVisible ? "block" : "none";
+    paused = settingsVisible;
+  };
+
+  pauseBtn.onclick = () => {
+    paused = !paused;
+  };
+
+  startBtn.onclick = startGame;
+
+  document.getElementById("toggleMusic").onclick = () => {
+    if (bgMusic.paused) {
+      bgMusic.play();
+    } else {
+      bgMusic.pause();
+    }
+  };
+
+  musicVolume.oninput = () => {
+    bgMusic.volume = parseFloat(musicVolume.value);
+  };
+
+  // Color pickers
+  bgColorPicker.oninput = () => {
+    document.body.style.backgroundColor = bgColorPicker.value;
+  };
+  wordColorPicker.oninput = () => {
+    document.documentElement.style.setProperty('--word-color', wordColorPicker.value);
+  };
+  wordBgPicker.oninput = () => {
+    document.documentElement.style.setProperty('--word-bg', wordBgPicker.value);
+  };
+  choiceBgPicker.oninput = () => {
+    document.documentElement.style.setProperty('--choice-bg', choiceBgPicker.value);
+  };
+
+
+    
+  </script> 
+</body>
+</html>
